@@ -1,0 +1,48 @@
+networks:
+  docker-desafio-net:
+    driver: bridge
+
+volumes:
+  mysql_data: {}
+
+services:
+  mysql:
+    image: mysql:latest
+    volumes:
+      - mysql_data:/var/lib/mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: desafio_db
+      MYSQL_USER: user
+      MYSQL_PASSWORD: userpassword
+    networks:
+      - docker-desafio-net
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+  backend:
+    build: ./backend
+    ports:
+      - "3000:3000"
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: desafio_db
+      DB_USER: user
+      DB_PASSWORD: userpassword
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - docker-desafio-net
+  frontend:
+    build: ./frontend
+    ports:
+      - "3001:3000"
+    depends_on:
+      backend:
+        condition: service_started
+    networks:
+      - docker-desafio-net
